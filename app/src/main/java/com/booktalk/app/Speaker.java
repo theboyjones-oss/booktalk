@@ -464,6 +464,10 @@ public class Speaker {
     private SupertonicEngine st;
     void setSupertonic(SupertonicEngine e) { st = e; }
     PhoneRenderer.Pcm renderAny(PhoneRenderer phone, String text, float pitch, float rate, String voice) throws Exception {
+        PhoneRenderer.Pcm p = renderRaw(phone, text, pitch, rate, voice);
+        return p == null || p.s == null ? p : new PhoneRenderer.Pcm(Polish.apply(p.s, p.rate), p.rate);
+    }
+    private PhoneRenderer.Pcm renderRaw(PhoneRenderer phone, String text, float pitch, float rate, String voice) throws Exception {
         if (voice != null && voice.startsWith("st:")) {
             if (st == null || !st.installed()) throw new IllegalStateException("The AI voices aren't downloaded");
             // pitch without changing speed: speak at rate/pitch, then resample by pitch (raises/lowers pitch, restores speed)
