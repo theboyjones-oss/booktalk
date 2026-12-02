@@ -1794,16 +1794,27 @@ const PPV = {
 /* ---------------- Voice cloning (Pocket TTS): copy a real voice from a 10–30 s recording ---------------- */
 const Clones = {
   is: id => typeof id === 'string' && id.startsWith('clone:'),
-  all() { return LS.get('clones', []); },
+  /* voices that come with BookTalk, made by Pocket TTS from a sample in assets/voices/ */
+  BUILTIN: [{ id: 'clone:tidyman', name: 'Tidy Man', builtin: true, asset: 'voices/tidy-man.wav', desc: 'Welsh man from Swansea · deep and lively · made on your phone' }],
+  all() { return [...this.BUILTIN, ...LS.get('clones', [])]; },
+  // put the built-in samples on the phone the first time they're needed (they're inside the app, so no download)
+  async ensureBuiltins() {
+    if (!NATIVE?.voiceSave || !NATIVE?.voiceHas) return;
+    for (const b of this.BUILTIN) {
+      const v = 'pk_' + b.id.slice(6);
+      if (NATIVE.voiceHas(v)) continue;
+      try { const r = await fetch(b.asset); if (r.ok) NATIVE.voiceSave(v, await blobToB64(await r.blob())); } catch (e) {}
+    }
+  },
   find(id) { return this.all().find(c => c.id === id); },
-  save(l) { LS.set('clones', l); },
+  save(l) { LS.set('clones', l.filter(c => !c.builtin)); },
   get(id) {
     const c = this.find(id) || { id, name: 'Cloned voice' };
-    return { id: c.id, name: c.name, emoji: '🎤', desc: 'Cloned voice · made on your phone (slower than AI voices)', voice: 'pk_' + c.id.slice(6), clone: true };
+    return { id: c.id, name: c.name, emoji: '🎤', desc: c.desc || 'Cloned voice · made on your phone (slower than AI voices)', voice: 'pk_' + c.id.slice(6), clone: true, builtin: !!c.builtin };
   },
   list() { return this.all().map(c => this.get(c.id)); },
   del(id) {
-    const c = this.find(id); if (!c) return;
+    const c = this.find(id); if (!c || c.builtin) return;
     NATIVE?.voiceDelete?.('pk_' + id.slice(6));
     this.save(this.all().filter(x => x.id !== id));
     if (S.narrator === id) { S.narrator = Phone.best(); saveSettings(); }
@@ -3457,8 +3468,8 @@ function renderNarrators() {
     <div class="card row clcard" style="margin-bottom:14px"><div style="font-size:30px">🎤</div><div class="grow"><b>Clone a voice</b><div class="small muted">Copy a real voice from a short recording</div></div><button class="btn" id="nvClone">Start</button></div>
     ${Clones.all().length ? `<div class="sect"><b>🎤 Cloned voices</b><div class="small muted">Made on your phone, slower than AI voices. Use “Get audio ready” for gap-free listening.</div></div>` + Clones.list().map(v => `<div class="card row" style="margin-bottom:10px;padding:10px 12px;${v.id === cur ? 'border-color:var(--ac)' : ''}">
       <button class="iconbtn" data-phear="${esc(v.id)}" title="Hear this voice">${ICON.play}</button>
-      <div class="grow"><b>🎤 ${esc(v.name)}</b>${v.id === cur ? ' <span class="small" style="color:var(--ac2)">· default</span>' : ''}<div class="small muted">Cloned voice</div>
-        <div class="row" style="gap:14px;margin-top:4px"><button class="small" data-read="${esc(v.id)}" style="color:var(--ac2)">Hear it read</button><button class="small" data-cldel="${esc(v.id)}" style="color:var(--tx3)">Delete</button></div></div>
+      <div class="grow"><b>🎤 ${esc(v.name)}</b>${v.id === cur ? ' <span class="small" style="color:var(--ac2)">· default</span>' : ''}<div class="small muted">${v.builtin ? esc(v.desc) : 'Cloned voice'}</div>
+        <div class="row" style="gap:14px;margin-top:4px"><button class="small" data-read="${esc(v.id)}" style="color:var(--ac2)">Hear it read</button>${v.builtin ? '' : `<button class="small" data-cldel="${esc(v.id)}" style="color:var(--tx3)">Delete</button>`}</div></div>
       <button class="btn ${v.id === cur ? 'pri' : ''}" data-use="${esc(v.id)}">${v.id === cur ? '✓' : 'Use'}</button></div>`).join('') : ''}
     ${mine.length ? `<div class="sect"><b>🎛️ My voices</b></div>` + mine.map(v => `<div class="card row" style="margin-bottom:10px;padding:10px 12px;${v.id === cur ? 'border-color:var(--ac)' : ''}">
       <button class="iconbtn" data-phear="${esc(v.id)}" title="Hear this voice">${ICON.play}</button>
@@ -3620,6 +3631,7 @@ function renderSettings() {
   document.documentElement.style.setProperty('--read', S.readSize + 'px');
   try { if (navigator.storage?.persist) navigator.storage.persist(); } catch {}
   Pocket.refresh();
+  try { Clones.ensureBuiltins(); } catch {}   // Tidy Man and any other voices that come with BookTalk
   try { SLOW.ensure(); } catch {}
   // Older versions could download Kokoro voices; they're no longer used, so free the space
   try { if (NATIVE?.kokoroInstalled && NATIVE.kokoroInstalled()) NATIVE.kokoroUninstall(); } catch {}
