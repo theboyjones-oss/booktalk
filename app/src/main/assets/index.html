@@ -1795,7 +1795,8 @@ const PPV = {
 const Clones = {
   is: id => typeof id === 'string' && id.startsWith('clone:'),
   /* voices that come with BookTalk, made by Pocket TTS from a sample in assets/voices/ */
-  BUILTIN: [{ id: 'clone:tidyman', name: 'Tidy Man', builtin: true, asset: 'voices/tidy-man.wav', desc: 'Welsh man from Swansea · deep and lively · made on your phone' }],
+  BUILTIN: [{ id: 'clone:tidyman', name: 'Tidy Man', builtin: true, asset: 'voices/tidy-man.wav', desc: 'Welsh man from Swansea · deep and lively · made on your phone' },
+    { id: 'clone:southernman', name: 'Southern Man', builtin: true, asset: 'voices/southern-man.wav', desc: 'Man with a southern twang · made on your phone' }],
   all() { return [...this.BUILTIN, ...LS.get('clones', [])]; },
   // put the built-in samples on the phone the first time they're needed (they're inside the app, so no download)
   async ensureBuiltins() {
