@@ -26,6 +26,7 @@ jobs:
           curl -sSLf -O https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2 && tar xjf kokoro-multi-lang-v1_0.tar.bz2 && du -sh kokoro-multi-lang-v1_0
           cd tools/ttsbake && python kokoro.py ../../kokoro-multi-lang-v1_0
       - name: Phonon 31m
+        if: false
         continue-on-error: true
         run: |
           pip install ptts
@@ -33,7 +34,7 @@ jobs:
       - name: NeuTTS-2E
         continue-on-error: true
         run: |
-          pip install "neutts[onnx]" torch --extra-index-url https://download.pytorch.org/whl/cpu
+          pip install "torch==2.6.0" "torchaudio==2.6.0" --index-url https://download.pytorch.org/whl/cpu && pip install "neutts[onnx]"
           cd tools/ttsbake && python run_neutts.py
       - name: Publish
         if: always()
