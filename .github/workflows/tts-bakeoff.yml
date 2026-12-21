@@ -12,12 +12,14 @@ jobs:
         with: { python-version: '3.11' }
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng && mkdir -p out && pip install numpy soundfile "huggingface_hub[cli]"
       - name: Supertonic 3 (reference)
+        if: false
         continue-on-error: true
         run: |
           pip install onnxruntime==1.22.0
           python -c "from huggingface_hub import snapshot_download; snapshot_download('supertone-oss-archive/supertonic-3', revision='aafc6e32416a594460b32413efc49d7fe4ce6d46', local_dir='st')"
           cd tools/ttsbake && python supertonic.py ../../st
       - name: Kokoro v1.0
+        if: false
         continue-on-error: true
         run: |
           pip install sherpa-onnx
@@ -32,7 +34,7 @@ jobs:
         continue-on-error: true
         run: |
           pip install "neutts[onnx]" torch --extra-index-url https://download.pytorch.org/whl/cpu
-          cd tools/ttsbake && python neutts.py
+          cd tools/ttsbake && python run_neutts.py
       - name: Publish
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
